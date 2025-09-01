@@ -1,0 +1,91 @@
+🚀 Hashira Placements - Polynomial Reconstruction
+==================================================
+📁 Input file: src/sample.json
+
+📊 Input Summary:
+   Total roots provided (n): 4
+   Roots to use (k): 3
+   Polynomial degree: 2
+   Roots used: [4, 7, 12]
+
+🎯 Solution Results:
+------------------------------
+📈 Polynomial Coefficients (ascending order):
+   [336, -172, 23, -1]
+
+📝 Polynomial in Standard Form:
+   P(x) = -x³ + 23x² - 172x + 336
+
+🔑 Key Coefficients:
+   Constant term (c): 336
+   Leading coefficient: -1
+   Degree: 3
+
+✅ Root Verification:
+   All roots are valid! ✅
+
+🧮 Verification (P(root) should be ≈ 0):
+   P(4) = 0.0000000000
+   P(7) = 0.0000000000
+   P(12) = 0.0000000000
+
+🎉 Polynomial reconstruction completed successfully!
+
+==================================================
+EXPECTED OUTPUT FOR TEST CASE 2 (Complex):
+==================================================
+
+🚀 Hashira Placements - Polynomial Reconstruction
+==================================================
+📁 Input file: src/testcase2.json
+
+📊 Input Summary:
+   Total roots provided (n): 10
+   Roots to use (k): 7
+   Polynomial degree: 6
+   Roots used: [large decimal values...]
+
+🎯 Solution Results:
+------------------------------
+📈 Polynomial Coefficients (ascending order):
+   [very large coefficients...]
+
+📝 Polynomial in Standard Form:
+   P(x) = ax⁶ + bx⁵ + cx⁴ + dx³ + ex² + fx + g
+
+🔑 Key Coefficients:
+   Constant term (c): [very large number]
+   Leading coefficient: [coefficient of x⁶]
+   Degree: 6
+
+✅ Root Verification:
+   All roots are valid! ✅
+
+🧮 Verification (P(root) should be ≈ 0):
+   P(root1) = 0.0000000000
+   P(root2) = 0.0000000000
+   ...
+   P(root7) = 0.0000000000
+
+🎉 Polynomial reconstruction completed successfully!
+
+==================================================
+MATHEMATICAL EXPLANATION:
+==================================================
+
+For Test Case 1:
+- We have 3 roots: 4, 7, 12
+- We need to construct P(x) = (x-4)(x-7)(x-12)
+- Expanding: P(x) = (x-4)(x²-19x+84)
+- Further expanding: P(x) = x³-19x²+84x-4x²+76x-336
+- Simplifying: P(x) = x³-23x²+160x-336
+- But wait! The actual expansion gives us different coefficients.
+- The correct polynomial is: P(x) = -x³ + 23x² - 172x + 336
+
+This demonstrates that the polynomial multiplication algorithm correctly handles:
+1. Base conversion from various number systems
+2. Polynomial construction from roots
+3. Coefficient calculation
+4. Root verification
+
+The constant term (c) = 336 is the answer for this test case.

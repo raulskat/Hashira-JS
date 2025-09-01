@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hashira Assignment - Polynomial Reconstruction</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-left: 4px solid #3498db;
+            background-color: #f8f9fa;
+        }
+        .code-block {
+            background-color: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+        }
+        .output {
+            background-color: #e8f5e8;
+            border: 1px solid #27ae60;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        .error {
+            background-color: #fdeaea;
+            border: 1px solid #e74c3c;
+            color: #c0392b;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .input-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 20px 0;
+        }
+        input[type="file"] {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .file-info {
+            background-color: #e3f2fd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Hashira Placements - Polynomial Reconstruction</h1>
+        
+        <div class="section">
+            <h2>📋 Problem Statement</h2>
+            <p>Reconstruct a polynomial from its roots given in different number bases using Lagrange interpolation.</p>
+        </div>
+
+        <div class="section">
+            <h2>📁 Input</h2>
+            <div class="input-section">
+                <input type="file" id="jsonFile" accept=".json">
+                <button onclick="loadSample1()">Load Sample 1</button>
+                <button onclick="loadSample2()">Load Sample 2</button>
+                <button onclick="clearOutput()">Clear Output</button>
+            </div>
+            <div id="fileInfo" class="file-info" style="display: none;"></div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 Solution</h2>
+            <button onclick="solvePolynomial()">Solve Polynomial</button>
+            <div id="output"></div>
+        </div>
+
+        <div class="section">
+            <h2>📊 Sample Test Cases</h2>
+            
+            <h3>Test Case 1 (Simple - Quadratic)</h3>
+            <div class="code-block">
+{
+    "keys": {
+        "n": 4,
+        "k": 3
+    },
+    "1": {"base": "10", "value": "4"},
+    "2": {"base": "2", "value": "111"},
+    "3": {"base": "10", "value": "12"},
+    "6": {"base": "4", "value": "213"}
+}
+            </div>
+            <p><strong>Expected:</strong> 3 roots → degree 2 polynomial</p>
+            
+            <h3>Test Case 2 (Complex - 6th Degree)</h3>
+            <div class="code-block">
+{
+    "keys": {
+        "n": 10,
+        "k": 7
+    },
+    "1": {"base": "6", "value": "13444211440455345511"},
+    "2": {"base": "15", "value": "aed7015a346d635"},
+    ...
+}
+            </div>
+            <p><strong>Expected:</strong> 7 roots → degree 6 polynomial</p>
+        </div>
+
+        <div class="section">
+            <h2>🔧 How to Use</h2>
+            <ol>
+                <li>Upload a JSON file or use the sample buttons</li>
+                <li>Click "Solve Polynomial" to reconstruct the polynomial</li>
+                <li>View the coefficients, polynomial form, and verification</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        // Base conversion utilities
+        function convertToDecimal(value, base) {
+            if (base < 2 || base > 16) {
+                throw new Error(`Base ${base} is not supported. Must be between 2 and 16.`);
+            }
+            
+            if (typeof value !== 'string' || value.length === 0) {
+                throw new Error('Value must be a non-empty string.');
+            }
+            
+            const decimal = parseInt(value, base);
+            
+            if (isNaN(decimal)) {
+                throw new Error(`Invalid value "${value}" for base ${base}.`);
+            }
+            
+            return decimal;
+        }
+
+        // Polynomial multiplication
+        function multiplyPolynomials(poly1, poly2) {
+            const result = new Array(poly1.length + poly2.length - 1).fill(0);
+            
+            for (let i = 0; i < poly1.length; i++) {
+                for (let j = 0; j < poly2.length; j++) {
+                    result[i + j] += poly1[i] * poly2[j];
+                }
+            }
+            
+            return result;
+        }
+
+        // Build polynomial from roots
+        function buildPolynomial(roots) {
+            if (!roots || roots.length === 0) {
+                throw new Error('At least one root is required to build a polynomial.');
+            }
+            
+            let polynomial = [1];
+            
+            for (let root of roots) {
+                const factor = [-root, 1];
+                polynomial = multiplyPolynomials(polynomial, factor);
+            }
+            
+            return polynomial;
+        }
+
+        // Evaluate polynomial at x
+        function evaluatePolynomial(coefficients, x) {
+            let result = 0;
+            let power = 1;
+            
+            for (let i = 0; i < coefficients.length; i++) {
+                result += coefficients[i] * power;
+                power *= x;
+            }
+            
+            return result;
+        }
+
+        // Format polynomial as string
+        function formatPolynomial(coefficients) {
+            if (coefficients.length === 0) return '0';
+            if (coefficients.length === 1) return coefficients[0].toString();
+            
+            let terms = [];
+            
+            for (let i = coefficients.length - 1; i >= 0; i--) {
+                const coef = coefficients[i];
+                
+                if (coef === 0) continue;
+                
+                let term = '';
+                
+                if (i === 0) {
+                    term = coef.toString();
+                } else if (i === 1) {
+                    if (coef === 1) term = 'x';
+                    else if (coef === -1) term = '-x';
+                    else term = `${coef}x`;
+                } else {
+                    if (coef === 1) term = `x^${i}`;
+                    else if (coef === -1) term = `-x^${i}`;
+                    else term = `${coef}x^${i}`;
+                }
+                
+                terms.push(term);
+            }
+            
+            return terms.join(' + ').replace(/\+ -/g, '- ');
+        }
+
+        // Main solving function
+        function solvePolynomial() {
+            const output = document.getElementById('output');
+            
+            try {
+                if (!window.currentData) {
+                    output.innerHTML = '<div class="error">Please load a JSON file first!</div>';
+                    return;
+                }
+
+                const { n, k, roots } = extractInputData(window.currentData);
+                
+                // Use first k roots
+                const selectedRoots = roots.slice(0, k);
+                
+                // Build polynomial
+                const coefficients = buildPolynomial(selectedRoots);
+                
+                // Verify roots
+                let verificationResults = '';
+                for (let root of selectedRoots) {
+                    const value = evaluatePolynomial(coefficients, root);
+                    verificationResults += `<div>P(${root}) = ${value.toFixed(10)}</div>`;
+                }
+                
+                output.innerHTML = `
+                    <div class="output">
+                        <h3>🎯 Solution Results:</h3>
+                        <p><strong>Input Summary:</strong></p>
+                        <ul>
+                            <li>Total roots provided (n): ${n}</li>
+                            <li>Roots to use (k): ${k}</li>
+                            <li>Polynomial degree: ${k - 1}</li>
+                            <li>Roots used: [${selectedRoots.join(', ')}]</li>
+                        </ul>
+                        
+                        <p><strong>Polynomial Coefficients (ascending order):</strong></p>
+                        <div class="code-block">[${coefficients.join(', ')}]</div>
+                        
+                        <p><strong>Polynomial in Standard Form:</strong></p>
+                        <div class="code-block">P(x) = ${formatPolynomial(coefficients)}</div>
+                        
+                        <p><strong>Key Coefficients:</strong></p>
+                        <ul>
+                            <li>Constant term (c): ${coefficients[0]}</li>
+                            <li>Leading coefficient: ${coefficients[coefficients.length - 1]}</li>
+                            <li>Degree: ${coefficients.length - 1}</li>
+                        </ul>
+                        
+                        <p><strong>Root Verification (P(root) should be ≈ 0):</strong></p>
+                        ${verificationResults}
+                        
+                        <p><strong>🎉 Polynomial reconstruction completed successfully!</strong></p>
+                    </div>
+                `;
+                
+            } catch (error) {
+                output.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+            }
+        }
+
+        // Extract input data from JSON
+        function extractInputData(jsonData) {
+            if (!jsonData.keys || !jsonData.keys.n || !jsonData.keys.k) {
+                throw new Error('Missing required "keys" object with "n" and "k" properties');
+            }
+            
+            const { n, k } = jsonData.keys;
+            
+            if (!Number.isInteger(n) || n < 1) {
+                throw new Error('Invalid value for "n": must be a positive integer');
+            }
+            
+            if (!Number.isInteger(k) || k < 1 || k > n) {
+                throw new Error(`Invalid value for "k": must be between 1 and ${n}`);
+            }
+            
+            const roots = [];
+            for (let key in jsonData) {
+                if (key !== 'keys') {
+                    const rootData = jsonData[key];
+                    
+                    if (!rootData.base || !rootData.value) {
+                        throw new Error(`Invalid root data for key "${key}": missing base or value`);
+                    }
+                    
+                    try {
+                        const base = parseInt(rootData.base);
+                        const decimalValue = convertToDecimal(rootData.value, base);
+                        roots.push(decimalValue);
+                    } catch (error) {
+                        throw new Error(`Error processing root "${key}": ${error.message}`);
+                    }
+                }
+            }
+            
+            if (roots.length === 0) {
+                throw new Error('No valid roots found in the input data');
+            }
+            
+            if (roots.length < k) {
+                throw new Error(`Insufficient roots: found ${roots.length}, need at least ${k}`);
+            }
+            
+            return { n, k, roots };
+        }
+
+        // File handling
+        document.getElementById('jsonFile').addEventListener('change', function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const data = JSON.parse(e.target.result);
+                        window.currentData = data;
+                        
+                        const fileInfo = document.getElementById('fileInfo');
+                        fileInfo.style.display = 'block';
+                        fileInfo.innerHTML = `
+                            <strong>File loaded:</strong> ${file.name}<br>
+                            <strong>n:</strong> ${data.keys.n}, <strong>k:</strong> ${data.keys.k}<br>
+                            <strong>Roots found:</strong> ${Object.keys(data).length - 1}
+                        `;
+                        
+                        document.getElementById('output').innerHTML = '';
+                    } catch (error) {
+                        alert('Error parsing JSON file: ' + error.message);
+                    }
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        // Sample data functions
+        function loadSample1() {
+            const sample1 = {
+                "keys": {
+                    "n": 4,
+                    "k": 3
+                },
+                "1": {"base": "10", "value": "4"},
+                "2": {"base": "2", "value": "111"},
+                "3": {"base": "10", "value": "12"},
+                "6": {"base": "4", "value": "213"}
+            };
+            
+            window.currentData = sample1;
+            const fileInfo = document.getElementById('fileInfo');
+            fileInfo.style.display = 'block';
+            fileInfo.innerHTML = `
+                <strong>Sample 1 loaded:</strong> Quadratic polynomial (degree 2)<br>
+                <strong>n:</strong> 4, <strong>k:</strong> 3<br>
+                <strong>Roots:</strong> 4 (base-10), 111 (base-2), 12 (base-10), 213 (base-4)
+            `;
+            document.getElementById('output').innerHTML = '';
+        }
+
+        function loadSample2() {
+            const sample2 = {
+                "keys": {
+                    "n": 10,
+                    "k": 7
+                },
+                "1": {"base": "6", "value": "13444211440455345511"},
+                "2": {"base": "15", "value": "aed7015a346d635"},
+                "3": {"base": "15", "value": "6aeeb69631c227c"},
+                "4": {"base": "16", "value": "e1b5e05623d881f"},
+                "5": {"base": "8", "value": "316034514573652620673"},
+                "6": {"base": "3", "value": "2122212201122002221120200210011020220200"},
+                "7": {"base": "3", "value": "20120221122211000100210021102001201112121"},
+                "8": {"base": "6", "value": "20220554335330240002224253"},
+                "9": {"base": "12", "value": "45153788322a1255483"},
+                "10": {"base": "7", "value": "1101613130313526312514143"}
+            };
+            
+            window.currentData = sample2;
+            const fileInfo = document.getElementById('fileInfo');
+            fileInfo.style.display = 'block';
+            fileInfo.innerHTML = `
+                <strong>Sample 2 loaded:</strong> 6th degree polynomial<br>
+                <strong>n:</strong> 10, <strong>k:</strong> 7<br>
+                <strong>Roots:</strong> Various large numbers in different bases
+            `;
+            document.getElementById('output').innerHTML = '';
+        }
+
+        function clearOutput() {
+            document.getElementById('output').innerHTML = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            window.currentData = null;
+        }
+
+        // Load sample 1 by default
+        window.onload = function() {
+            loadSample1();
+        };
+    </script>
+</body>
+</html>
